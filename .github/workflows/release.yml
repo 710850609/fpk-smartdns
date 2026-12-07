@@ -54,6 +54,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Decode signing certs  # 从 GitHub Secrets 解码 fnOS 签名证书
+        env:
+          FN_DEVELOPER_KEY_BASE64: ${{ secrets.FN_DEVELOPER_KEY_BASE64 }}
+          FN_DEVELOPER_CRT_BASE64: ${{ secrets.FN_DEVELOPER_CRT_BASE64 }}
+        run: |
+          if [ -n "$FN_DEVELOPER_KEY_BASE64" ] && [ -n "$FN_DEVELOPER_CRT_BASE64" ]; then
+            echo "$FN_DEVELOPER_KEY_BASE64" | base64 -d > developer.key
+            echo "$FN_DEVELOPER_CRT_BASE64" | base64 -d > developer.crt
+            echo "签名证书解码完成"
+          else
+            echo "错误：未配置 FN_DEVELOPER_KEY_BASE64 / FN_DEVELOPER_CRT_BASE64 secret"
+            exit 1
+          fi
+
       - name: Run build
         run: |
           echo "开始构建架构: ${{ matrix.arch }}, prerelease: ${{ needs.setup.outputs.prerelease }}"
@@ -175,4 +189,4 @@ jobs:
             -f download_url_aarch64="https://github.com/710850609/fpk-smartdns/releases/download/${new_version}/smartdns-${new_version}-arm.fpk" \
             -f changelog="$changelog"
         env:
-          GH_TOKEN: ${{ secrets.FNDEPOT_TOKEN }}          
+          GH_TOKEN: ${{ secrets.FNDEPOT_TOKEN }}

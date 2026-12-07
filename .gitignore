@@ -3,3 +3,7 @@ smartdns*.fpk
 smartdns/app/bin
 smartdns/app/bin.tar.gz
 temp
+fnpack
+developer.key
+developer.crt
+.idea/

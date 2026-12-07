@@ -1,9 +1,10 @@
-BUILD_VERSION=006
+BUILD_VERSION=7
 SMARTDNS_LATEST_VERSION="unknown"
 SMARTDNS_DOWNLOAD_URL="unknown"
 DOWNLOAD_FILE="unknown"
 SMARTDNS_VERSION="unknown"
 BIN_DIR="smartdns/app/bin"
+fnpack_url="https://static2.fnnas.com/fnpack/fnpack-1.3.4-linux-amd64"
 
 declare -A PARAMS
 # 默认值
@@ -170,13 +171,28 @@ build_fpk() {
     echo "设置 manifest 的 os_min_version 为: ${os_min_version}"
 
     echo "开始打包 fpk"
-    if command -v fnpack >/dev/null 2>&1; then
-        echo "使用系统已安装的 fnpack 进行打包"
-        fnpack build --directory smartdns/  || { echo "打包失败"; exit 1; }
-    else
-        echo "使用本地 fnpack 脚本进行打包"
-        ./fnpack.sh build --directory smartdns || { echo "打包失败"; exit 1; }
-    fi 
+    # 检查签名证书与密钥文件是否存在，缺失则中止
+    if [ ! -f "./developer.key" ] || [ ! -f "./developer.crt" ]; then
+        echo "错误：缺少签名文件 ./developer.key 或 ./developer.crt"
+        exit 1
+    fi
+
+    # 当前目录没有 fnpack 可执行文件时，下载并重命名为 fnpack
+    if [ ! -x "./fnpack" ]; then
+        echo "未找到本地 fnpack，开始下载: ${fnpack_url}"
+        wget -O "fnpack" "${fnpack_url}"
+        if [ ! -f "./fnpack" ]; then
+            echo "下载 fnpack 失败"
+            exit 1
+        fi
+        chmod +x "./fnpack"
+    fi
+
+    # 导入签名证书
+    ./fnpack cert import -key ./developer.key -crt ./developer.crt || { echo "导入签名证书失败"; exit 1; }
+
+    # 打包生成 smartdns.fpk
+    ./fnpack build --directory smartdns/ || { echo "打包失败"; exit 1; }
 
     fpk_name="smartdns-${fpk_version}-${platform}.fpk"
     rm -f "${fpk_name}"
