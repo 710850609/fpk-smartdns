@@ -113,7 +113,7 @@ download_smartdns() {
     DOWNLOAD_FILE="smartdns-${arch}.tar.gz"
     # 非当前系统，强制下载最新版本，避免后续版本判断错误
     if [ "${build_all}" == "true" ] || [ ! -f "${DOWNLOAD_FILE}" ]; then
-        local proxy_url="https://gh.llkk.cc"
+        local proxy_url="https://ghfast.top"
         if [ "$download_proxy" == "true" ]; then
             SMARTDNS_DOWNLOAD_URL=${proxy_url}/${SMARTDNS_DOWNLOAD_URL}
         fi
@@ -157,11 +157,13 @@ update_app() {
 
 build_fpk() {
     # get_smartdns_version
-    local fpk_version="${SMARTDNS_VERSION}-${BUILD_VERSION}"
+    local fpk_version="${SMARTDNS_VERSION}.${BUILD_VERSION}"
     if [ "$build_pre" == 'true' ];then 
-        cur_time=$(date +"%Y%m%d_%H%M%S")
+#        cur_time=$(date +"%Y%m%d_%H%M%S")
+        # 追加修订号 r：分钟级时间戳取后 6 位（实测 999999 可过、8 位报错，保守限制在 6 位内）
+        cur_time="-$(( $(date +%s) / 60 % 1000000 ))"
         echo "当前时间：$cur_time"
-        fpk_version="${fpk_version}-${cur_time}"
+        fpk_version="${fpk_version}${cur_time}"
     fi
     sed -i "s|^[[:space:]]*version[[:space:]]*=.*|version=${fpk_version}|" 'smartdns/manifest'
     echo "设置 manifest 的 version 为: ${fpk_version}"
